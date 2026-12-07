@@ -12,6 +12,7 @@ import { MidiEvent, SmfWriter, loadMidi } from './smf.js';
 import { controls } from './controls.js';
 import { saveAsBox, confirmBox, metronomeBox, midiOutputBox } from './dialogs.js';
 import { getNoteFullName, analyzeChord } from './chords.js';
+import { isNetMidiEnabled } from './netconfig.js'; // mvv-custom
 declare const Tonal: any;
 declare const Tone: any;
 
@@ -2717,7 +2718,10 @@ function onMIDIFailure(): void {
     alert('Could not access your MIDI devices.');
 }
 
-if (navigator.requestMIDIAccess) {
+// mvv-custom: with a network MIDI server set, input comes from netinput.ts and Web MIDI is not used.
+if (isNetMidiEnabled) {
+    console.log("Network MIDI enabled; Web MIDI is not used.");
+} else if (navigator.requestMIDIAccess) {
     navigator.requestMIDIAccess()
         .then((midiAccess) => {
             // Initial setup of MIDI devices

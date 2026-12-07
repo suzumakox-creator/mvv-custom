@@ -1,0 +1,55 @@
+/* Network MIDI connection indicator (mvv-custom). Kept small and faint so it does not distract while playing. */
+#net-status {
+    position: fixed;
+    left: 4px;
+    top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 11px;
+    color: #ccc;
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 3;
+    transition: opacity 0.8s;
+}
+
+#net-status .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #888;
+}
+
+#net-status .label {
+    display: none;
+}
+
+#net-status.show-label .label {
+    display: inline;
+}
+
+#net-status[data-state="connected"] {
+    opacity: 0.3;
+}
+
+#net-status[data-state="connected"].show-label {
+    opacity: 0.6;
+}
+
+#net-status[data-state="connected"] .dot {
+    background: #3c3;
+}
+
+#net-status[data-state="connecting"] .dot {
+    background: #da3;
+}
+
+#net-status[data-state="no-midi"] .dot {
+    background: #da3;
+}
+
+#net-status[data-state="disconnected"] .dot {
+    background: #d44;
+}
