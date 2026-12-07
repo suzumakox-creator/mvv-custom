@@ -1,5 +1,24 @@
 # MVV - MIDI Velocity Visualizer
 
+> **This is mvv-custom, a fork of [omakoto/mvv](https://github.com/omakoto/mvv) that adds MIDI input over WebSocket.**
+>
+> **Differences from upstream**
+> - MIDI can be received from a network MIDI server over WebSocket instead of Web MIDI, so MVV works on devices without Web MIDI (e.g. iPad/iPhone Safari) and without Bluetooth MIDI pairing. Received messages go through the same code path as Web MIDI input; drawing, recording and the other features are unchanged.
+> - When the network input is enabled, Web MIDI is not used (no MIDI output devices in that mode).
+> - Automatic reconnection, clearing of held notes/pedals on disconnect, and a small connection indicator at the top left.
+> - Changes to upstream files are limited to a few lines in `src/mvv.ts` and `src/index.html`; the rest is in `src/netconfig.ts`, `src/netinput.ts` and `src/netinput.css`.
+>
+> **Using the WebSocket input**
+> 1. Run a server that implements the protocol (none is included in this repository).
+> 2. Open MVV once with the server address, e.g. `index.html?ws=192.168.1.10:3040` (connects to `ws://192.168.1.10:3040/midi`). The address is remembered on the device; later just open MVV.
+> 3. `?ws=off` switches back to Web MIDI.
+>
+> The interface is specified in **[NETWORK_MIDI_PROTOCOL.md](NETWORK_MIDI_PROTOCOL.md)** (protocol version 1, with the versioning policy).
+>
+> To build: install TypeScript 5 globally (`npm i -g typescript@5`), then `npm run build`; the output is in `docs/`.
+>
+> The upstream README follows.
+
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
 [MVV](https://omakoto.github.io/mvv/) is a powerful, web-based MIDI visualizer, recorder, and player designed for piano learners and musicians. It provides real-time feedback on your performance, featuring velocity visualization, pedal tracking, and chord analysis.
