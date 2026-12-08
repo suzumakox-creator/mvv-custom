@@ -8,7 +8,7 @@
  *
  * The protocol is specified in NETWORK_MIDI_PROTOCOL.md (protocol 1). In short:
  *   server -> client: hello, midi {data: number[]}, status, tick, pong (JSON text)
- *   client -> server: ping
+ *   client -> server: ping, probe (only with ?probe=, see perfprobe.ts)
  */
 'use strict';
 var __classPrivateFieldSet = (this && this.__classPrivateFieldSet) || function (receiver, state, value, kind, f) {
@@ -26,6 +26,7 @@ var _NetMidiInput_instances, _NetMidiInput_url, _NetMidiInput_ws, _NetMidiInput_
 import { coordinator, recorder } from './mvv.js';
 import { MidiEvent } from './smf.js';
 import { NET_MIDI_URL } from './netconfig.js';
+import { perfProbe } from './perfprobe.js';
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000];
 const SILENCE_TIMEOUT_MS = 25000; // the server must send something (e.g. a tick) more often than this
 const WATCHDOG_INTERVAL_MS = 5000;
@@ -64,6 +65,13 @@ class NetMidiInput {
         setInterval(() => __classPrivateFieldGet(this, _NetMidiInput_instances, "m", _NetMidiInput_keepAwake).call(this), KEEP_AWAKE_INTERVAL_MS);
         document.addEventListener('visibilitychange', () => __classPrivateFieldGet(this, _NetMidiInput_instances, "m", _NetMidiInput_onVisibilityChange).call(this));
         window.addEventListener('online', () => __classPrivateFieldGet(this, _NetMidiInput_instances, "m", _NetMidiInput_reconnectNow).call(this, 'online'));
+        perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.setTransport((text) => {
+            const ws = __classPrivateFieldGet(this, _NetMidiInput_ws, "f");
+            if (ws === null || ws.readyState !== WebSocket.OPEN)
+                return false;
+            ws.send(text);
+            return true;
+        });
     }
     start() {
         __classPrivateFieldGet(this, _NetMidiInput_instances, "m", _NetMidiInput_connect).call(this);
@@ -89,6 +97,8 @@ _NetMidiInput_url = new WeakMap(), _NetMidiInput_ws = new WeakMap(), _NetMidiInp
     ws.onopen = () => {
         __classPrivateFieldSet(this, _NetMidiInput_retryIndex, 0, "f");
         __classPrivateFieldSet(this, _NetMidiInput_lastMessageAt, performance.now(), "f");
+        perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.event('ws_open', {});
+        perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.onConnected();
     };
     ws.onmessage = (ev) => {
         if (ws !== __classPrivateFieldGet(this, _NetMidiInput_ws, "f"))
@@ -125,6 +135,7 @@ _NetMidiInput_url = new WeakMap(), _NetMidiInput_ws = new WeakMap(), _NetMidiInp
                 return;
             }
             coordinator.onMidiMessage(new MidiEvent(performance.now(), data, __classPrivateFieldGet(this, _NetMidiInput_portName, "f")));
+            perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.midi(data, msg.seq);
             return;
         }
         case 'hello':
@@ -151,6 +162,7 @@ _NetMidiInput_url = new WeakMap(), _NetMidiInput_ws = new WeakMap(), _NetMidiInp
         return;
     }
     coordinator.resetMidi();
+    perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.midiReset();
 }, _NetMidiInput_scheduleRetry = function _NetMidiInput_scheduleRetry() {
     var _a;
     __classPrivateFieldGet(this, _NetMidiInput_instances, "m", _NetMidiInput_clearRetry).call(this);
@@ -164,6 +176,7 @@ _NetMidiInput_url = new WeakMap(), _NetMidiInput_ws = new WeakMap(), _NetMidiInp
     }
 }, _NetMidiInput_reconnectNow = function _NetMidiInput_reconnectNow(reason) {
     console.log('netinput: reconnect', reason);
+    perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.event('ws_reconnect', { reason });
     const old = __classPrivateFieldGet(this, _NetMidiInput_ws, "f");
     __classPrivateFieldSet(this, _NetMidiInput_ws, null, "f");
     if (old !== null) {

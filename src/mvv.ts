@@ -13,6 +13,7 @@ import { controls } from './controls.js';
 import { saveAsBox, confirmBox, metronomeBox, midiOutputBox } from './dialogs.js';
 import { getNoteFullName, analyzeChord } from './chords.js';
 import { isNetMidiEnabled } from './netconfig.js'; // mvv-custom
+import { perfProbe } from './perfprobe.js'; // mvv-custom: measurement only, null unless ?probe=
 declare const Tonal: any;
 declare const Tone: any;
 
@@ -367,6 +368,7 @@ class Renderer {
         if (!this.#rollFrozen) {
             this.#subpixelScroll += scrollPx;
             const scrollAmount = int(this.#subpixelScroll);
+            perfProbe?.scroll(scrollAmount); // mvv-custom
             this.#subpixelScroll -= scrollAmount;
 
             const hlineHeight = s(2);
@@ -2576,11 +2578,13 @@ class Coordinator {
         let nextFlip = -1;
 
         const loop = (time: number, forceRequest: boolean) => {
+            perfProbe?.frameStart(time, forceRequest); // mvv-custom
             this.#frames++;
 
             let requestNext = false;
             if (time < nextFlip) {
                 requestNext = true;
+                perfProbe?.frameEnd(false); // mvv-custom
             } else {
                 nextFlip = time + FPS_TO_MILLIS;
 
@@ -2607,6 +2611,7 @@ class Coordinator {
                 if (forceRequest || needsAnimation) {
                     requestNext = true;
                 }
+                perfProbe?.frameEnd(true); // mvv-custom
             }
             if (requestNext) {
                 this.#animationFrameId = requestAnimationFrame((time) => loop(time, false));
@@ -2627,6 +2632,7 @@ class Coordinator {
             cancelAnimationFrame(this.#animationFrameId);
             this.#animationFrameId = null;
             console.log("Animation stopped")
+            perfProbe?.loopStopped(); // mvv-custom
             this.#updateFps();
         }
     }

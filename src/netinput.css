@@ -53,3 +53,16 @@
 #net-status[data-state="disconnected"] .dot {
     background: #d44;
 }
+
+/* Measurement indicator (perfprobe.ts, only with ?probe=). */
+#probe-status {
+    position: fixed;
+    left: 4px;
+    top: 38px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 11px;
+    color: #ccc;
+    opacity: 0.6;
+    pointer-events: none;
+    z-index: 3;
+}

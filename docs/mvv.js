@@ -32,6 +32,7 @@ import { controls } from './controls.js';
 import { saveAsBox, confirmBox, metronomeBox, midiOutputBox } from './dialogs.js';
 import { getNoteFullName, analyzeChord } from './chords.js';
 import { isNetMidiEnabled } from './netconfig.js'; // mvv-custom
+import { perfProbe } from './perfprobe.js'; // mvv-custom: measurement only, null unless ?probe=
 ;
 const LOW_PERF_MODE = parseInt("0" + (new URLSearchParams(window.location.search)).get("lp"), 10) !== 0;
 if (!LOW_PERF_MODE) {
@@ -317,6 +318,7 @@ class Renderer {
         if (!__classPrivateFieldGet(this, _Renderer_rollFrozen, "f")) {
             __classPrivateFieldSet(this, _Renderer_subpixelScroll, __classPrivateFieldGet(this, _Renderer_subpixelScroll, "f") + scrollPx, "f");
             const scrollAmount = int(__classPrivateFieldGet(this, _Renderer_subpixelScroll, "f"));
+            perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.scroll(scrollAmount); // mvv-custom
             __classPrivateFieldSet(this, _Renderer_subpixelScroll, __classPrivateFieldGet(this, _Renderer_subpixelScroll, "f") - scrollAmount, "f");
             const hlineHeight = s(2);
             drawHeight = Math.max(scrollAmount, hlineHeight);
@@ -2114,10 +2116,13 @@ class Coordinator {
         let nextFlip = -1;
         const loop = (time, forceRequest) => {
             var _c, _d;
-            __classPrivateFieldSet(this, _Coordinator_frames, (_c = __classPrivateFieldGet(this, _Coordinator_frames, "f"), _c++, _c), "f");
+            perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.frameStart(time, forceRequest); // mvv-custom
+            __classPrivateFieldSet(this, _Coordinator_frames, // mvv-custom
+            (_c = __classPrivateFieldGet(this, _Coordinator_frames, "f"), _c++, _c), "f");
             let requestNext = false;
             if (time < nextFlip) {
                 requestNext = true;
+                perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.frameEnd(false); // mvv-custom
             }
             else {
                 nextFlip = time + FPS_TO_MILLIS;
@@ -2140,6 +2145,7 @@ class Coordinator {
                 if (forceRequest || needsAnimation) {
                     requestNext = true;
                 }
+                perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.frameEnd(true); // mvv-custom
             }
             if (requestNext) {
                 __classPrivateFieldSet(this, _Coordinator_animationFrameId, requestAnimationFrame((time) => loop(time, false)), "f");
@@ -2159,6 +2165,7 @@ class Coordinator {
             cancelAnimationFrame(__classPrivateFieldGet(this, _Coordinator_animationFrameId, "f"));
             __classPrivateFieldSet(this, _Coordinator_animationFrameId, null, "f");
             console.log("Animation stopped");
+            perfProbe === null || perfProbe === void 0 ? void 0 : perfProbe.loopStopped(); // mvv-custom
             __classPrivateFieldGet(this, _Coordinator_instances, "m", _Coordinator_updateFps).call(this);
         }
     }

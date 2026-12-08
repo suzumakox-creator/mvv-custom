@@ -6,7 +6,9 @@
 > - MIDI can be received from a network MIDI server over WebSocket instead of Web MIDI, so MVV works on devices without Web MIDI (e.g. iPad/iPhone Safari) and without Bluetooth MIDI pairing. Received messages go through the same code path as Web MIDI input; drawing, recording and the other features are unchanged.
 > - When the network input is enabled, Web MIDI is not used (no MIDI output devices in that mode).
 > - Automatic reconnection, clearing of held notes/pedals on disconnect, and a small connection indicator at the top left.
-> - Changes to upstream files are limited to a few lines in `src/mvv.ts` and `src/index.html`; the rest is in `src/netconfig.ts`, `src/netinput.ts` and `src/netinput.css`.
+> - `?fps=1` shows the upstream FPS counter at the top left (hidden by default upstream; `[9]`/`[F9]` toggles it). It reads `draws/frames - playbackTicks` for the last second: `draws` = frames actually drawn (each scrolls the piano roll), `frames` = animation-loop callbacks (larger than `draws` when frames above the 100 fps cap are skipped), `playbackTicks` = playback timer ticks (only while playing back a recording).
+> - Optional rendering measurement: `?probe=<label>` records frame timing, scroll amount and MIDI activity and sends them to the server every 5 s (`probe` message in the protocol). Off unless the parameter is given; it only observes and does not change drawing. See `src/perfprobe.ts`.
+> - Changes to upstream files are limited to a few lines in `src/mvv.ts` (input switch and measurement hooks) and `src/index.html`; the rest is in `src/netconfig.ts`, `src/netinput.ts`, `src/netinput.css` and `src/perfprobe.ts`.
 >
 > **Using the WebSocket input**
 > 1. Run a server that implements the protocol (none is included in this repository).

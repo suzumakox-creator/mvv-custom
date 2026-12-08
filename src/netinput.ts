@@ -8,7 +8,7 @@
  *
  * The protocol is specified in NETWORK_MIDI_PROTOCOL.md (protocol 1). In short:
  *   server -> client: hello, midi {data: number[]}, status, tick, pong (JSON text)
- *   client -> server: ping
+ *   client -> server: ping, probe (only with ?probe=, see perfprobe.ts)
  */
 
 'use strict';
@@ -16,6 +16,7 @@
 import { coordinator, recorder } from './mvv.js';
 import { MidiEvent } from './smf.js';
 import { NET_MIDI_URL } from './netconfig.js';
+import { perfProbe } from './perfprobe.js';
 
 const RETRY_DELAYS_MS = [1000, 2000, 3000, 5000];
 const SILENCE_TIMEOUT_MS = 25000;   // the server must send something (e.g. a tick) more often than this
@@ -60,6 +61,12 @@ class NetMidiInput {
         setInterval(() => this.#keepAwake(), KEEP_AWAKE_INTERVAL_MS);
         document.addEventListener('visibilitychange', () => this.#onVisibilityChange());
         window.addEventListener('online', () => this.#reconnectNow('online'));
+        perfProbe?.setTransport((text) => {
+            const ws = this.#ws;
+            if (ws === null || ws.readyState !== WebSocket.OPEN) return false;
+            ws.send(text);
+            return true;
+        });
     }
 
     start(): void {
@@ -86,6 +93,8 @@ class NetMidiInput {
         ws.onopen = () => {
             this.#retryIndex = 0;
             this.#lastMessageAt = performance.now();
+            perfProbe?.event('ws_open', {});
+            perfProbe?.onConnected();
         };
         ws.onmessage = (ev) => {
             if (ws !== this.#ws) return;
@@ -120,6 +129,7 @@ class NetMidiInput {
                     return;
                 }
                 coordinator.onMidiMessage(new MidiEvent(performance.now(), data, this.#portName));
+                perfProbe?.midi(data, msg.seq);
                 return;
             }
             case 'hello':
@@ -151,6 +161,7 @@ class NetMidiInput {
             return;
         }
         coordinator.resetMidi();
+        perfProbe?.midiReset();
     }
 
     #scheduleRetry(): void {
@@ -170,6 +181,7 @@ class NetMidiInput {
     // Drop the current socket (even if it looks open) and connect again right away.
     #reconnectNow(reason: string): void {
         console.log('netinput: reconnect', reason);
+        perfProbe?.event('ws_reconnect', { reason });
         const old = this.#ws;
         this.#ws = null;
         if (old !== null) {

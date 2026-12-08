@@ -106,7 +106,33 @@ to keep the tablet's Wi-Fi radio out of power-save mode; with sparse traffic, ma
 incoming packets until the next beacon (~100 ms), which would delay every note.
 
 A server may answer with `pong` (copying `id` if present) or ignore it, but must not close the
-connection because of it. The client sends no other messages.
+connection because of it.
+
+### 3.2 `probe` (optional, opt-in measurement)
+
+Sent only when MVV is opened with `?probe=<label>` (see `src/perfprobe.ts`). It carries rendering
+measurements of the client (requestAnimationFrame timing, frames drawn or skipped, piano-roll scroll
+amount, MIDI messages received) for later analysis. A server that does not support it ignores it
+(as with any unknown message). The client sends no other messages.
+
+| `kind` | When | Content |
+|---|---|---|
+| `session` | On every (re)connect | `sessionId` (16 hex, per page load), `clientId` (16 hex, per device), `label`, screen/inner size, `devicePixelRatio`, roll canvas size, scroll speed setting, `timeOrigin` |
+| `batch` | Every 5 s | `windows`: 250 ms summaries; `raw` (unless `raw=0`): per-frame samples; `events` (visibility, loop stop, reconnects, long animation frames); `probeCost` (the client's own cost of the previous batch) |
+
+All messages have `type: "probe"`, `v: 1`, `kind`, `label` (`[A-Za-z0-9_-]{1,32}`) and `sessionId`.
+A `batch` is typically 2–20 KB (larger with high refresh rates and `raw`), so a server that stores
+it must accept messages of at least 64 KB.
+
+In each window, values under `measured` are counted directly (`rafCalls`, `draws`, `skippedByCap`,
+`scrollPx`, `intervalMs` between consecutive rAF callbacks, `loopCostMs`, `midiEvents`, `noteOn`,
+`heldMax`). Values under `estimated` (`framePeriodMs`, `rateHz`, `missedFrames`) are inferred from
+the rAF intervals of the last ~2 s; they are **estimates** and cannot tell a display refresh-rate
+change apart from the browser or OS lowering the frame rate. Windows are numbered `w` from the
+session start; a window cut by a batch boundary appears in both batches with `partial: true`.
+`raw` holds parallel arrays per frame: `t` (rAF time, 0.01 ms since session start), `flags`
+(1 drawn, 2 skipped by the 100 fps cap, 4 synchronous loop start), `scroll` (canvas px), `cost`
+(loop callback time, 0.01 ms), `midi` (messages since the previous frame), `held` (notes held).
 
 ## 4. Client behavior
 
@@ -163,6 +189,7 @@ Its behavior beyond this protocol is implementation-specific and **not** part of
   on `midi`.
 - Sends `tick` every 10 seconds, answers `ping` with `pong`, and disconnects clients that do not
   answer WebSocket ping frames for 15 seconds or whose send buffer exceeds 1 MB.
+- Stores `probe` messages as JSON Lines, one file per session, with size and rate limits.
 
 A compatible server only needs sections 1–3: accept a WebSocket connection, send `hello`, send each
 MIDI message as `midi`, send `status` when the input changes, and send `tick` regularly.
@@ -170,3 +197,4 @@ MIDI message as `midi`, send `status` when the input changes, and send `tick` re
 ## Changelog
 
 - **1** (2026-12): initial version.
+- **1** (2026-12, backward-compatible addition): optional client → server `probe` message (3.2).
