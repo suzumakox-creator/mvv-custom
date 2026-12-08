@@ -15,7 +15,7 @@
  * URL parameters (not remembered):
  *   probe=<label>   enable, label = [A-Za-z0-9_-]{1,32} (e.g. probe=T60)
  *   raw=0           do not send per-frame samples (default: sent)
- *   fps=1 / fps=0   show / hide the upstream FPS counter (#fps). Default: shown while probing.
+ *   (fps=0 hides the upstream FPS counter, which mvv-custom shows by default; see the end of this file.)
  *
  * Has no imports, so mvv.ts and netinput.ts can both import it.
  */
@@ -430,10 +430,11 @@ _PerfProbe_label = new WeakMap(), _PerfProbe_sendRaw = new WeakMap(), _PerfProbe
     }
 };
 export const perfProbe = PROBE_ENABLED ? new PerfProbe(PROBE_LABEL, PARAMS.get('raw') !== '0') : null;
-// FPS counter (#fps, upstream): shown while probing unless fps=0; otherwise only with fps=1.
+// FPS counter (#fps, upstream): mvv-custom shows it by default, with or without probe; fps=0 hides it
+// (fps=1 is still accepted and means the default). Upstream updates the counter every second even
+// while it is hidden, so showing it adds no measurement or communication; it is independent of probe.
 // Inline style overrides "display: none" in mvv.css; [9]/[F9] still toggles it.
-const fpsParam = PARAMS.get('fps');
-if (fpsParam === '1' || (PROBE_ENABLED && fpsParam !== '0')) {
+if (PARAMS.get('fps') !== '0') {
     const el = document.getElementById('fps');
     if (el !== null)
         el.style.display = 'block';
